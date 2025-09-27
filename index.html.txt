@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mundo de las Vocales</title>
+    <title>Juego de las Vocales</title>
     
     <style>
         body {
@@ -23,7 +23,7 @@
             100% { background-position: 0% 50%; }
         }
 
-        /* 🖼️ FONDO DE INICIO RESTAURADO */
+        /* 🖼️ FONDO DE INICIO */
         #pantallaInicio {
             background-image: url('https://www.bing.com/th/id/OIP.t9Jyp0aAeneae-gjnc0gCAHaEz?w=253&h=211&c=8&rs=1&qlt=90&o=6&pid=3.1&rm=2'); 
             background-size: cover; 
@@ -264,6 +264,8 @@
         let intervaloTiempo, intervaloBurbujas;
         let juegoEnPausa = false;
 
+        const musicaFondo = document.getElementById('musicaFondo'); 
+
         const pantallaInicio = document.getElementById("pantallaInicio");
         const btnComenzar = document.getElementById("btnComenzar");
         const instrucciones = document.getElementById("instrucciones");
@@ -278,13 +280,16 @@
         const btnReiniciar = document.getElementById("btnReiniciar");
         const efectoMagico = document.getElementById("efectoMagico");
 
-        // Enlazar los eventos de los botones, incluyendo la Pausa (🏠)
+        // Enlazar los eventos de los botones
         btnComenzar.addEventListener("click", iniciarJuego);
         btnPausa.addEventListener("click", pausarJuego); 
         btnSeguir.addEventListener("click", seguirJuego);
         btnReiniciar.addEventListener("click", volverAlInicio);
 
         function iniciarJuego() {
+            // CORRECCIÓN CLAVE: Iniciar música y voz SÓLO después del clic del usuario
+            musicaFondo.play().catch(e => console.log("Música no pudo iniciar automáticamente."));
+            
             puntos = 0;
             puntosEl.textContent = puntos;
             pantallaInicio.style.display = "none";
@@ -305,11 +310,13 @@
             letraObjetivo = vocales[Math.floor(Math.random() * vocales.length)];
             objetivo.textContent = letraObjetivo;
 
-            // Opción de síntesis de voz (lectura del objetivo)
+            // Opción de síntesis de voz (se ejecuta después del clic inicial)
             if ('speechSynthesis' in window) {
-                const mensaje = new SpeechSynthesisUtterance("Toca la letra " + letraObjetivo);
-                mensaje.lang = "es-ES";
-                speechSynthesis.speak(mensaje);
+                if (!juegoEnPausa) {
+                    const mensaje = new SpeechSynthesisUtterance("Toca la letra " + letraObjetivo);
+                    mensaje.lang = "es-ES";
+                    speechSynthesis.speak(mensaje);
+                }
             }
 
             clearInterval(intervaloTiempo);
@@ -341,7 +348,6 @@
             burbuja.className = "burbuja";
 
             let letra;
-            // 40% de probabilidad de que sea la letra objetivo
             if (Math.random() < 0.4) { 
                 letra = letraObjetivo;
             } else {
@@ -351,7 +357,6 @@
             }
             burbuja.textContent = letra;
 
-            // Asignar color y posición
             burbuja.style.setProperty('--bubble-color', colorAleatorio());
             burbuja.style.left = Math.random() * (window.innerWidth - 120) + "px"; 
             burbuja.style.top = Math.random() * (window.innerHeight - 120) + "px";
@@ -363,7 +368,7 @@
                     puntosEl.textContent = puntos;
                     mostrarEfectoMagico(burbuja.getBoundingClientRect());
                 } else {
-                    tiempo = Math.max(0, tiempo - 2); // Penalización al fallar
+                    tiempo = Math.max(0, tiempo - 2); 
                 }
                 burbuja.classList.add("explotar");
                 setTimeout(() => burbuja.remove(), 200);
@@ -407,15 +412,18 @@
         function pausarJuego() {
             juegoEnPausa = true;
             menuPausa.style.display = "flex";
-            clearInterval(intervaloTiempo); // Detener temporizador
-            clearInterval(intervaloBurbujas); // Detener creación de burbujas
+            clearInterval(intervaloTiempo);
+            clearInterval(intervaloBurbujas);
+            musicaFondo.pause(); 
         }
 
         function seguirJuego() {
             menuPausa.style.display = "none";
             juegoEnPausa = false;
             
-            // Reiniciar el temporizador
+            musicaFondo.play().catch(e => console.log("Música no pudo reanudar.")); 
+            
+            // Reiniciar temporizadores
             intervaloTiempo = setInterval(() => {
                 if (!juegoEnPausa) {
                     tiempo--;
@@ -428,7 +436,6 @@
                 }
             }, 1000);
             
-            // Reiniciar la creación de burbujas
             intervaloBurbujas = setInterval(() => {
                 if (!juegoEnPausa) crearBurbuja();
             }, 1000);
@@ -444,10 +451,9 @@
             btnPausa.style.display = "none";
             mensajeFinal.style.display = "none";
             pantallaInicio.style.display = "flex";
+            musicaFondo.pause(); 
+            musicaFondo.currentTime = 0; 
         }
-
-        // Intentar reproducir la música al cargar (puede fallar por políticas del navegador)
-        document.getElementById('musicaFondo').play().catch(e => console.log("Música requiere interacción del usuario."));
     });
 </script>
 </body>
